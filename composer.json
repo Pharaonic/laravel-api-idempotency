@@ -45,7 +45,7 @@
     "pestphp/pest": "^4.0",
     "phpstan/phpstan": "^2.1.33",
     "phpunit/phpunit": "^12.5.8",
-    "predis/predis": "^1.1.10"
+    "predis/predis": "^1.1.10 || ^3.0.0"
   },
   "suggest": {
     "ext-redis": "For the redis store with the phpredis client (predis/predis works too)."
