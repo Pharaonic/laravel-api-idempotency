@@ -35,6 +35,7 @@ use RuntimeException;
  * Integration tests run against the real servers named by:
  *
  * IDEMPOTENCY_TEST_MYSQL       JSON {"host", "port", "username", "password", "database"}
+ * IDEMPOTENCY_TEST_MARIADB     JSON {"host", "port", "username", "password", "database"}
  * IDEMPOTENCY_TEST_PGSQL       JSON {"host", "port", "username", "password", "database"}
  * IDEMPOTENCY_TEST_REDIS_HOST  "host:port"
  */
@@ -214,6 +215,7 @@ abstract class TestCase extends Orchestra
         return [
             'sqlite file' => ['sqlite'],
             'mysql' => ['mysql'],
+            'mariadb' => ['mariadb'],
             'pgsql' => ['pgsql'],
             'redis (phpredis)' => ['phpredis'],
             'redis (predis)' => ['predis'],
@@ -233,18 +235,21 @@ abstract class TestCase extends Orchestra
         touch($database['database']);
         $env = [];
 
-        if ($backend === 'mysql' || $backend === 'pgsql') {
+        if ($backend === 'mysql' || $backend === 'mariadb' || $backend === 'pgsql') {
             $server = self::environment('IDEMPOTENCY_TEST_'.strtoupper($backend));
 
             if ($server === null) {
                 $this->markTestSkipped('Set IDEMPOTENCY_TEST_'.strtoupper($backend).' to run against '.$backend.'.');
             }
 
-            if (! extension_loaded('pdo_'.$backend)) {
-                $this->markTestSkipped('pdo_'.$backend.' is not installed.');
+            // MariaDB runs through Laravel's mysql driver.
+            $driver = $backend === 'pgsql' ? 'pgsql' : 'mysql';
+
+            if (! extension_loaded('pdo_'.$driver)) {
+                $this->markTestSkipped('pdo_'.$driver.' is not installed.');
             }
 
-            $database = $server + ['driver' => $backend, 'charset' => $backend === 'mysql' ? 'utf8mb4' : 'utf8', 'prefix' => ''];
+            $database = $server + ['driver' => $driver, 'charset' => $driver === 'mysql' ? 'utf8mb4' : 'utf8', 'prefix' => ''];
         }
 
         if ($backend === 'phpredis' || $backend === 'predis') {

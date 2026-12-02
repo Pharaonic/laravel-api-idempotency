@@ -124,6 +124,14 @@ jobs:
         ports:
         - 3306:3306
         options: --health-cmd="mysqladmin ping -psecret" --health-interval=5s --health-timeout=5s --health-retries=20
+      mariadb:
+        image: ${{ matrix.os == 'ubuntu-latest' && 'mariadb:11.4' || '' }}
+        env:
+          MARIADB_ROOT_PASSWORD: secret
+          MARIADB_DATABASE: idempotency
+        ports:
+        - 3307:3306
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
       postgres:
         image: ${{ matrix.os == 'ubuntu-latest' && 'postgres:16' || '' }}
         env:
@@ -139,6 +147,7 @@ jobs:
         options: --health-cmd="redis-cli ping" --health-interval=5s --health-timeout=5s --health-retries=20
     env:
       IDEMPOTENCY_TEST_MYSQL: ${{ matrix.os == 'ubuntu-latest' && '{"host":"127.0.0.1","port":3306,"username":"root","password":"secret","database":"idempotency"}' || '' }}
+      IDEMPOTENCY_TEST_MARIADB: ${{ matrix.os == 'ubuntu-latest' && '{"host":"127.0.0.1","port":3307,"username":"root","password":"secret","database":"idempotency"}' || '' }}
       IDEMPOTENCY_TEST_PGSQL: ${{ matrix.os == 'ubuntu-latest' && '{"host":"127.0.0.1","port":5432,"username":"postgres","password":"secret","database":"idempotency"}' || '' }}
       IDEMPOTENCY_TEST_REDIS_HOST: ${{ matrix.os == 'ubuntu-latest' && '127.0.0.1:6379' || '' }}
     steps:

@@ -32,10 +32,11 @@ composer check
 
 The package expects formatting, static analysis, tests, Composer validation, and security audit to pass.
 
-Integration tests also run against MySQL, PostgreSQL and Redis when you point them at throwaway servers (their tables are dropped and recreated):
+Integration tests also run against MySQL, MariaDB, PostgreSQL and Redis when you point them at throwaway servers (their tables are dropped and recreated):
 
 ```bash
 export IDEMPOTENCY_TEST_MYSQL='{"host":"127.0.0.1","port":3306,"username":"root","password":"secret","database":"idempotency"}'
+export IDEMPOTENCY_TEST_MARIADB='{"host":"127.0.0.1","port":3307,"username":"root","password":"secret","database":"idempotency"}'
 export IDEMPOTENCY_TEST_PGSQL='{"host":"127.0.0.1","port":5432,"username":"postgres","password":"secret","database":"idempotency"}'
 export IDEMPOTENCY_TEST_REDIS_HOST=127.0.0.1:6379
 composer test
