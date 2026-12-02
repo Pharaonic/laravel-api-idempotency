@@ -6,7 +6,8 @@ namespace Pharaonic\Laravel\ApiIdempotency\Stores;
 
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
-use Pharaonic\Laravel\ApiIdempotency\Support\Record;
+use Pharaonic\Laravel\ApiIdempotency\Contracts\Store;
+use Pharaonic\Laravel\ApiIdempotency\Data\Record;
 use RuntimeException;
 
 /**

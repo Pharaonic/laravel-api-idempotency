@@ -6,8 +6,8 @@ namespace Pharaonic\Laravel\ApiIdempotency\Tests\Unit;
 
 use Illuminate\Config\Repository;
 use InvalidArgumentException;
+use Pharaonic\Laravel\ApiIdempotency\Data\Options;
 use Pharaonic\Laravel\ApiIdempotency\Scopes\AuthenticatedUser;
-use Pharaonic\Laravel\ApiIdempotency\Support\Options;
 use Pharaonic\Laravel\ApiIdempotency\Tests\TestCase;
 
 final class OptionsTest extends TestCase

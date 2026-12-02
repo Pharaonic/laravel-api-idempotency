@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Pharaonic\Laravel\ApiIdempotency\Tests\Integration;
 
-use Pharaonic\Laravel\ApiIdempotency\Support\Record;
+use Pharaonic\Laravel\ApiIdempotency\Data\Record;
 use Pharaonic\Laravel\ApiIdempotency\Tests\TestCase;
 
 final class StoreTest extends TestCase
