@@ -20,6 +20,7 @@ final class OptionsTest extends TestCase
         $this->assertSame(120, $options->lease);
         $this->assertSame(AuthenticatedUser::class, $options->scope);
         $this->assertSame(1048576, $options->maxResponseBytes);
+        $this->assertTrue($options->events);
     }
 
     public function test_a_route_ttl_overrides_the_configured_one(): void
@@ -40,6 +41,7 @@ final class OptionsTest extends TestCase
             'lease over a day' => ['lease', 86401, '[pharaonic.api-idempotency.lease] must be an integer from 1 to 86400.'],
             'scope' => ['scope', '', '[pharaonic.api-idempotency.scope] must be a non-empty string.'],
             'negative response size' => ['max_response_bytes', -1, '[pharaonic.api-idempotency.max_response_bytes] must be an integer from 0 to'],
+            'events as a string' => ['events', 'yes', '[pharaonic.api-idempotency.events] must be true or false.'],
             'response size as a string' => ['max_response_bytes', '1024', '[pharaonic.api-idempotency.max_response_bytes] must be an integer from 0 to'],
         ];
     }
