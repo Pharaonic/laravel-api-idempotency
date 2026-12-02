@@ -4,13 +4,14 @@ Every option lives under `pharaonic.api-idempotency`. Invalid values throw an `I
 
 | Key | Default | Description |
 | --- | --- | --- |
+| `store.driver` | `env('IDEMPOTENCY_STORE', 'database')` | `database` or `redis`. See [Stores](#stores). |
+| `store.connection` | `env('IDEMPOTENCY_CONNECTION')` | The database or Redis connection name; `null` uses the default one. The migration creates its table on this connection. |
+| `store.table` | `idempotency_keys` | The table of the database store, also used by the migration. |
+| `store.prefix` | `idempotency:` | The key prefix of the Redis store. |
+| `events` | `true` | Dispatch the package's events. See [Events and Logs](#events). |
 | `ttl` | `86400` | Seconds a finished request stays replayable, counted from when it finished. 1 to 31536000. Routes may override it. |
 | `lease` | `120` | Seconds a request may run before it counts as abandoned. 1 to 86400. See [Failures and Recovery](#failures-and-recovery). |
 | `scope` | `Scopes\AuthenticatedUser::class` | A `ScopeResolver` class that decides whose key space a request uses. |
-| `store.driver` | `env('IDEMPOTENCY_STORE', 'database')` | `database` or `redis`. See [Stores](#stores). |
-| `store.connection` | `env('IDEMPOTENCY_CONNECTION')` | The database or Redis connection name; `null` uses the default one. |
-| `store.table` | `idempotency_keys` | The table of the database store. |
-| `store.prefix` | `idempotency:` | The key prefix of the Redis store. |
 | `max_response_bytes` | `1048576` | Largest response body that is stored and replayed. |
 
 ### Fixed rules
