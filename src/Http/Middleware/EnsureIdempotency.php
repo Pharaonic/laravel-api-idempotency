@@ -15,15 +15,15 @@ use Illuminate\Routing\Route;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 use Pharaonic\Laravel\ApiIdempotency\Contracts\ScopeResolver;
+use Pharaonic\Laravel\ApiIdempotency\Contracts\Store;
+use Pharaonic\Laravel\ApiIdempotency\Data\Options;
+use Pharaonic\Laravel\ApiIdempotency\Data\Record;
 use Pharaonic\Laravel\ApiIdempotency\Events\IdempotentRequestRejected;
 use Pharaonic\Laravel\ApiIdempotency\Events\IdempotentRequestReplayed;
 use Pharaonic\Laravel\ApiIdempotency\Events\IdempotentRequestReserved;
 use Pharaonic\Laravel\ApiIdempotency\Events\IdempotentRequestUnresolved;
 use Pharaonic\Laravel\ApiIdempotency\Exceptions\IdempotencyException;
-use Pharaonic\Laravel\ApiIdempotency\Stores\Store;
 use Pharaonic\Laravel\ApiIdempotency\Stores\Stores;
-use Pharaonic\Laravel\ApiIdempotency\Support\Options;
-use Pharaonic\Laravel\ApiIdempotency\Support\Record;
 use Pharaonic\Laravel\ApiIdempotency\Support\RequestFingerprint;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -56,6 +56,11 @@ final class EnsureIdempotency
      */
     private const REPLAYED_HEADERS = ['content-type', 'location', 'content-location', 'etag', 'last-modified'];
 
+    /**
+     * Whether a withoutEvents() callback is running
+     */
+    private static bool $withoutEvents = false;
+
     public function __construct(
         private Container $container,
         private Repository $config,
@@ -73,6 +78,31 @@ final class EnsureIdempotency
         return $ttl === null ? self::class : self::class.':'.Options::ttl($ttl, 'route ttl');
     }
 
+    /**
+     * Run the callback without dispatching the package's events
+     *
+     * Requests that start inside the callback dispatch none of the
+     * IdempotentRequest* events, even after the callback returned. Scopes nest,
+     * and the previous state comes back when the callback throws. Laravel's own
+     * events and other packages' events are not affected.
+     *
+     * @template TResult
+     *
+     * @param  callable(): TResult  $callback
+     * @return TResult
+     */
+    public static function withoutEvents(callable $callback): mixed
+    {
+        $previous = self::$withoutEvents;
+        self::$withoutEvents = true;
+
+        try {
+            return $callback();
+        } finally {
+            self::$withoutEvents = $previous;
+        }
+    }
+
     public function handle(Request $request, Closure $next, ?string $ttl = null): mixed
     {
         if (in_array($request->getMethod(), self::SAFE_METHODS, true)) {
@@ -80,6 +110,7 @@ final class EnsureIdempotency
         }
 
         $options = Options::fromConfig($this->config, $ttl);
+        $events = $options->events && ! self::$withoutEvents;
         $clientKey = $this->clientKey($request);
         $scope = $this->scope($request, $options);
         $fingerprint = RequestFingerprint::request($request);
@@ -98,20 +129,20 @@ final class EnsureIdempotency
         }
 
         if ($existing !== null) {
-            return $this->answerExisting($request, $existing, $record, $now);
+            return $this->answerExisting($request, $existing, $record, $now, $events);
         }
 
-        $this->events->dispatch(new IdempotentRequestReserved($request, $key));
+        $this->dispatch($events, new IdempotentRequestReserved($request, $key));
 
         try {
             $response = $next($request);
         } catch (Throwable $e) {
-            $this->unresolved($request, $store, $record, $options, 'exception');
+            $this->unresolved($request, $store, $record, $options, $events, 'exception');
 
             throw $e;
         }
 
-        $this->finish($request, $store, $record, $options, $response);
+        $this->finish($request, $store, $record, $options, $events, $response);
 
         return $response;
     }
@@ -119,31 +150,31 @@ final class EnsureIdempotency
     /**
      * Replay the stored response, or refuse because of the record that holds the key
      */
-    private function answerExisting(Request $request, Record $existing, Record $record, int $now): SymfonyResponse
+    private function answerExisting(Request $request, Record $existing, Record $record, int $now, bool $events): SymfonyResponse
     {
         if (! hash_equals($existing->fingerprint, $record->fingerprint)) {
-            $this->reject($request, $record, IdempotencyException::keyConflict());
+            $this->reject($request, $record, $events, IdempotencyException::keyConflict());
         }
 
         if ($existing->state === Record::COMPLETED) {
-            $this->events->dispatch(new IdempotentRequestReplayed($request, $record->key));
+            $this->dispatch($events, new IdempotentRequestReplayed($request, $record->key));
 
             return $this->replay($existing);
         }
 
         if ($existing->state === Record::PROCESSING && $existing->leaseExpiresAt > $now) {
-            $this->reject($request, $record, IdempotencyException::inProgress($existing->leaseExpiresAt - $now));
+            $this->reject($request, $record, $events, IdempotencyException::inProgress($existing->leaseExpiresAt - $now));
         }
 
-        $this->reject($request, $record, IdempotencyException::outcomeUnknown());
+        $this->reject($request, $record, $events, IdempotencyException::outcomeUnknown());
     }
 
     /**
      * @return never
      */
-    private function reject(Request $request, Record $record, IdempotencyException $exception): void
+    private function reject(Request $request, Record $record, bool $events, IdempotencyException $exception): void
     {
-        $this->events->dispatch(new IdempotentRequestRejected($request, $record->key, $exception->errorCode()));
+        $this->dispatch($events, new IdempotentRequestRejected($request, $record->key, $exception->errorCode()));
 
         throw $exception;
     }
@@ -159,10 +190,10 @@ final class EnsureIdempotency
     /**
      * Store the response, release the key for a retry, or lock it as unknown
      */
-    private function finish(Request $request, Store $store, Record $record, Options $options, mixed $response): void
+    private function finish(Request $request, Store $store, Record $record, Options $options, bool $events, mixed $response): void
     {
         if (! $response instanceof SymfonyResponse) {
-            $this->unresolved($request, $store, $record, $options, 'unstorable_response');
+            $this->unresolved($request, $store, $record, $options, $events, 'unstorable_response');
 
             return;
         }
@@ -176,13 +207,13 @@ final class EnsureIdempotency
             } elseif ($status >= 400 && $status < 500) {
                 $done = $store->release($record->key, $record->owner);
             } else {
-                $this->unresolved($request, $store, $record, $options, $status >= 500 ? 'server_error' : 'unstorable_response');
+                $this->unresolved($request, $store, $record, $options, $events, $status >= 500 ? 'server_error' : 'unstorable_response');
 
                 return;
             }
         } catch (Throwable $e) {
             $this->logger->error('Idempotency store failed to record a finished request; its key stays locked until it expires.', $this->context($record, $e));
-            $this->events->dispatch(new IdempotentRequestUnresolved($request, $record->key, 'store_failed'));
+            $this->dispatch($events, new IdempotentRequestUnresolved($request, $record->key, 'store_failed'));
 
             return;
         }
@@ -195,7 +226,7 @@ final class EnsureIdempotency
     /**
      * Lock the key as an unknown outcome: the route may have had side effects
      */
-    private function unresolved(Request $request, Store $store, Record $record, Options $options, string $reason): void
+    private function unresolved(Request $request, Store $store, Record $record, Options $options, bool $events, string $reason): void
     {
         try {
             $store->replace($record->owner, $record->unknown($this->now(), $options->ttl));
@@ -204,7 +235,17 @@ final class EnsureIdempotency
         }
 
         $this->logger->warning('Idempotent request ended with an unknown outcome; its key stays locked until it expires.', $this->context($record) + ['reason' => $reason]);
-        $this->events->dispatch(new IdempotentRequestUnresolved($request, $record->key, $reason));
+        $this->dispatch($events, new IdempotentRequestUnresolved($request, $record->key, $reason));
+    }
+
+    /**
+     * Dispatch a package event unless the configuration or a withoutEvents() scope turned them off
+     */
+    private function dispatch(bool $events, object $event): void
+    {
+        if ($events) {
+            $this->events->dispatch($event);
+        }
     }
 
     /**

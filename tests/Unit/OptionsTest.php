@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use Illuminate\Config\Repository;
+use Pharaonic\Laravel\ApiIdempotency\Data\Options;
 use Pharaonic\Laravel\ApiIdempotency\Scopes\AuthenticatedUser;
-use Pharaonic\Laravel\ApiIdempotency\Support\Options;
 
 test('it reads the default configuration', function () {
     $options = Options::fromConfig($this->app['config']);
@@ -13,6 +13,7 @@ test('it reads the default configuration', function () {
     expect($options->lease)->toBe(120);
     expect($options->scope)->toBe(AuthenticatedUser::class);
     expect($options->maxResponseBytes)->toBe(1048576);
+    expect($options->events)->toBeTrue();
 });
 
 test('a route ttl overrides the configured one', function () {
@@ -28,6 +29,7 @@ dataset('invalidConfiguration', function () {
         'lease over a day' => ['lease', 86401, '[pharaonic.api-idempotency.lease] must be an integer from 1 to 86400.'],
         'scope' => ['scope', '', '[pharaonic.api-idempotency.scope] must be a non-empty string.'],
         'negative response size' => ['max_response_bytes', -1, '[pharaonic.api-idempotency.max_response_bytes] must be an integer from 0 to'],
+        'events as a string' => ['events', 'yes', '[pharaonic.api-idempotency.events] must be true or false.'],
         'response size as a string' => ['max_response_bytes', '1024', '[pharaonic.api-idempotency.max_response_bytes] must be an integer from 0 to'],
     ];
 });
