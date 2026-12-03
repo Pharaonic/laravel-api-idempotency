@@ -39,7 +39,7 @@ class CreateIdempotencyKeysTable extends Migration
      */
     private function store(string $key): ?string
     {
-        $value = Config::get('pharaonic.api-idempotency.stores.database.'.$key);
+        $value = Config::get('pharaonic.api-idempotency.store.'.$key);
 
         return is_string($value) && $value !== '' ? $value : null;
     }

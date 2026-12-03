@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Pharaonic\Laravel\ApiIdempotency\Events\IdempotentRequestRejected;
 use Pharaonic\Laravel\ApiIdempotency\Events\IdempotentRequestReplayed;
 use Pharaonic\Laravel\ApiIdempotency\Events\IdempotentRequestReserved;
 use Pharaonic\Laravel\ApiIdempotency\Events\IdempotentRequestUnresolved;
+use Pharaonic\Laravel\ApiIdempotency\Http\Middleware\EnsureIdempotency;
+use Pharaonic\Laravel\ApiIdempotency\Tests\Fixtures\SideEffects;
 
 test('a reservation and a replay dispatch one event each', function () {
     Event::fake(self::EVENTS);
@@ -55,4 +58,71 @@ test('requests refused before reservation dispatch nothing', function () {
     foreach (self::EVENTS as $event) {
         Event::assertNotDispatched($event);
     }
+});
+
+test('the events switch turns every event off without changing the outcome', function () {
+    config(['pharaonic.api-idempotency.events' => false]);
+    Event::fake(self::EVENTS);
+
+    $this->idempotent('/orders', ['quantity' => 2])->assertStatus(201);
+    $this->idempotent('/orders', ['quantity' => 2])->assertStatus(201)->assertHeader('Idempotency-Replayed', 'true');
+    $this->idempotent('/orders', ['quantity' => 3])->assertStatus(409);
+    expect(SideEffects::$count)->toBe(1);
+
+    $this->idempotent('/fail', [], 'key-2');
+    expect(DB::table('idempotency_keys')->where('route', '/fail')->value('state'))->toBe('unknown');
+
+    foreach (self::EVENTS as $event) {
+        Event::assertNotDispatched($event);
+    }
+});
+
+test('without events suppresses the package events only inside the callback', function () {
+    Event::fake(array_merge(self::EVENTS, ['audit.probe']));
+
+    $result = EnsureIdempotency::withoutEvents(function (): string {
+        $this->idempotent('/orders', ['quantity' => 2])->assertStatus(201);
+        $this->idempotent('/orders', ['quantity' => 2])->assertStatus(201);
+        Event::dispatch('audit.probe');
+
+        return 'done';
+    });
+
+    expect($result)->toBe('done');
+    Event::assertDispatched('audit.probe');
+
+    foreach (self::EVENTS as $event) {
+        Event::assertNotDispatched($event);
+    }
+
+    $this->idempotent('/orders', ['quantity' => 2], 'key-2');
+    Event::assertDispatchedTimes(IdempotentRequestReserved::class, 1);
+});
+
+test('without events scopes nest and restore the previous state', function () {
+    Event::fake(self::EVENTS);
+
+    EnsureIdempotency::withoutEvents(function (): void {
+        EnsureIdempotency::withoutEvents(function (): void {
+            $this->idempotent('/orders', ['quantity' => 2], 'inner');
+        });
+
+        $this->idempotent('/orders', ['quantity' => 2], 'outer');
+    });
+
+    Event::assertNotDispatched(IdempotentRequestReserved::class);
+
+    $this->idempotent('/orders', ['quantity' => 2], 'after');
+    Event::assertDispatchedTimes(IdempotentRequestReserved::class, 1);
+});
+
+test('without events restores the state when the callback throws', function () {
+    Event::fake(self::EVENTS);
+
+    expect(fn () => EnsureIdempotency::withoutEvents(static function (): void {
+        throw new RuntimeException('Callback failed.');
+    }))->toThrow(RuntimeException::class, 'Callback failed.');
+
+    $this->idempotent('/orders', ['quantity' => 2]);
+    Event::assertDispatchedTimes(IdempotentRequestReserved::class, 1);
 });
