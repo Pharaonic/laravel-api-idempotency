@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Pharaonic\Laravel\ApiIdempotency\Support\Record;
+use Pharaonic\Laravel\ApiIdempotency\Data\Record;
 
 test('only the first reservation of a key wins', function (string $backend) {
     $store = $this->storeFor($backend);

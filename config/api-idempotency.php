@@ -6,6 +6,37 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Store
+    |--------------------------------------------------------------------------
+    |
+    | Where keys are reserved, atomically in both drivers: "database" (a table,
+    | published with the api-idempotency-migrations tag) or "redis" (hashes
+    | under a key prefix, expiring by themselves). connection is a database
+    | or Redis connection name; null uses the default one.
+    |
+    */
+
+    'store' => [
+        'driver' => env('IDEMPOTENCY_STORE', 'database'),
+        'connection' => env('IDEMPOTENCY_CONNECTION'),
+        'table' => 'idempotency_keys',
+        'prefix' => 'idempotency:',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Events
+    |--------------------------------------------------------------------------
+    |
+    | Dispatch the IdempotentRequest* events. Turn them off here, or for one
+    | callback with EnsureIdempotency::withoutEvents(fn () => ...).
+    |
+    */
+
+    'events' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | Retention
     |--------------------------------------------------------------------------
     |
@@ -38,25 +69,6 @@ return [
     */
 
     'scope' => Pharaonic\Laravel\ApiIdempotency\Scopes\AuthenticatedUser::class,
-
-    /*
-    |--------------------------------------------------------------------------
-    | Store
-    |--------------------------------------------------------------------------
-    |
-    | Where keys are reserved, atomically in both drivers: "database" (a table,
-    | published with the api-idempotency-migrations tag) or "redis" (hashes
-    | under a key prefix, expiring by themselves). connection is a database
-    | or Redis connection name; null uses the default one.
-    |
-    */
-
-    'store' => [
-        'driver' => env('IDEMPOTENCY_STORE', 'database'),
-        'connection' => env('IDEMPOTENCY_CONNECTION'),
-        'table' => 'idempotency_keys',
-        'prefix' => 'idempotency:',
-    ],
 
     /*
     |--------------------------------------------------------------------------
