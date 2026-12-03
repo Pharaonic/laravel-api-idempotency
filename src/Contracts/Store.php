@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Pharaonic\Laravel\ApiIdempotency\Stores;
+namespace Pharaonic\Laravel\ApiIdempotency\Contracts;
 
-use Pharaonic\Laravel\ApiIdempotency\Support\Record;
+use Pharaonic\Laravel\ApiIdempotency\Data\Record;
 
 /**
  * Atomic storage of idempotency records

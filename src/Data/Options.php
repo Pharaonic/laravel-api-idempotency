@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pharaonic\Laravel\ApiIdempotency\Support;
+namespace Pharaonic\Laravel\ApiIdempotency\Data;
 
 use Illuminate\Contracts\Config\Repository;
 use InvalidArgumentException;
@@ -26,6 +26,7 @@ final class Options
         public int $lease,
         public string $scope,
         public int $maxResponseBytes,
+        public bool $events = true,
     ) {
     }
 
@@ -41,6 +42,7 @@ final class Options
             self::range($get('lease'), 1, self::MAX_LEASE, 'lease'),
             self::scope($get('scope')),
             self::range($get('max_response_bytes'), 0, PHP_INT_MAX, 'max_response_bytes'),
+            self::boolean($get('events') ?? true, 'events'),
         );
     }
 
@@ -64,6 +66,15 @@ final class Options
     {
         if (! is_int($value) || $value < $min || $value > $max) {
             throw new InvalidArgumentException("[pharaonic.api-idempotency.{$key}] must be an integer from {$min} to {$max}.");
+        }
+
+        return $value;
+    }
+
+    private static function boolean(mixed $value, string $key): bool
+    {
+        if (! is_bool($value)) {
+            throw new InvalidArgumentException("[pharaonic.api-idempotency.{$key}] must be true or false.");
         }
 
         return $value;
