@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Pharaonic\Laravel\ApiIdempotency\Support;
+namespace Pharaonic\Laravel\ApiIdempotency\Data;
 
 use UnexpectedValueException;
 
