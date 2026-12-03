@@ -39,6 +39,10 @@ Set `IDEMPOTENCY_STORE=redis`, and `IDEMPOTENCY_CONNECTION` to a connection of `
 A Redis restart without persistence (AOF or RDB) forgets every record, and retries then run again. Use a persistent Redis, or the database store, for routes with real side effects.
 :::
 
+:::warning Stored responses are not encrypted
+A replayable response is kept exactly as your route returned it, in plain text, until its `ttl` ends: in the `response_body` column, or in the Redis hash. Do not make routes idempotent when their response carries secrets such as access tokens, or protect the store accordingly (database or Redis encryption at rest, restricted access, a short `ttl`). The request body is never stored, only its fingerprint.
+:::
+
 ### Store outages
 
 When the store cannot reserve a key, the request is refused with `503 idempotency_store_unavailable` and your route does not run. There is no option to run unprotected.

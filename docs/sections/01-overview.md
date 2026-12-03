@@ -10,7 +10,7 @@
 API Idempotency makes unsafe Laravel routes safe to retry. Add `->idempotent()` to a route; clients send an `Idempotency-Key` header. The first request reserves the key atomically and runs. A retry with the same key and the same request gets the stored response back without running your controller again. The same key with a different request, a duplicate that arrives while the first is still running, and a request whose outcome is unknown are all refused with a clear `409`.
 
 :::success AI Ready
-API Idempotency ships Laravel Boost resources: a guideline loaded in every session and an `api-idempotency-development` skill loaded when your agent works on idempotent endpoints. Run `php artisan boost:install` and Claude Code, Cursor, Codex, Copilot or Gemini CLI mark the right routes, scope keys and handle every error code. See [AI Ready](#ai-ready).
+API Idempotency ships Laravel Boost resources: a guideline loaded in every session and an `api-idempotency-development` skill loaded when your agent works on idempotent endpoints, installed by Boost 2 on Laravel 12.41.1 or later (Boost 1.8 or later installs the guideline only). Run `php artisan boost:install`, select the package, and Claude Code, Cursor, Codex, Copilot or Gemini CLI mark the right routes, scope keys and handle every error code. See [AI Ready](#ai-ready).
 :::
 
 :::features
