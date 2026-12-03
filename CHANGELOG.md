@@ -2,6 +2,25 @@
 
 All notable changes to this project are documented here.
 
+## 10.2.0 - Unreleased
+
+### Added
+
+- `events` configuration option (default `true`) and `EnsureIdempotency::withoutEvents(callable)`, which turn off the package's four events; scopes nest and restore the previous state when the callback throws.
+
+### Changed
+
+- The published configuration lists its options as store, events, retention, scope and response size. The keys are unchanged.
+- The internal `Stores\Store` interface moved to `Contracts\Store`, and the internal `Support\Options` and `Support\Record` classes to `Data\`. All three are `@internal`.
+- CI runs staged validation, style, analysis, tests, security and archive jobs with a final quality gate, third-party actions pinned by commit SHA, and the integration tests against MariaDB as well as MySQL, PostgreSQL and Redis.
+- Laravel Boost resources: the skill lists the `events` option, `withoutEvents()` and the configuration in its new order, and the guideline names the skill as a Boost 2 addition.
+- A test runs `php artisan boost:install` with `laravel/boost` (a development dependency) and checks that it installs the guideline.
+- Docs: the AI Ready section says which Boost installs what (Boost 1.8 or later on Laravel 10.49 or later installs the guideline only; the skill needs Boost 2) and that `boost:install` adds the package once it is selected; upgrade guide, a complete minimal example, the `events` option, a warning that stored responses are kept unencrypted for their `ttl`, and a complete API reference (every publish tag including translations, configuration types, translation keys).
+
+### Fixed
+
+- The migration creates its table with the configured `store.table` on the configured `store.connection`. It read a configuration key that does not exist, so it always created `idempotency_keys` on the default connection, and a custom table or connection made every idempotent request fail with `503`.
+
 ## 10.1.0 - 2026-11-25
 
 ### Added
