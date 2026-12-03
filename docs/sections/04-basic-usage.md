@@ -1,15 +1,54 @@
 ## Basic Usage
 
-Call `idempotent()` on any route. It returns the same route, so the chain continues.
+Call `idempotent()` on any route. It returns the same route, so the chain continues. A complete example, after the [installation](#installation) steps:
 
-```php title="routes/api.php"
-use App\Http\Controllers\OrderController;
-use Illuminate\Support\Facades\Route;
+- ===Routes
 
-Route::middleware('auth:api')->group(function () {
-    Route::post('orders', [OrderController::class, 'store'])->name('orders.store')->idempotent();
-});
-```
+  ```php title="routes/api.php"
+  use App\Http\Controllers\OrderController;
+  use Illuminate\Support\Facades\Route;
+
+  Route::middleware('auth:api')->group(function () {
+      Route::post('orders', [OrderController::class, 'store'])->name('orders.store')->idempotent();
+  });
+  ```
+
+- ===Controller
+
+  ```php title="app/Http/Controllers/OrderController.php"
+  namespace App\Http\Controllers;
+
+  use App\Models\Order;
+  use Illuminate\Http\Request;
+
+  class OrderController extends Controller
+  {
+      public function store(Request $request)
+      {
+          $order = Order::create($request->validate([
+              'product_id' => 'required|integer',
+              'quantity' => 'required|integer|min:1',
+          ]));
+
+          return response()->json(['id' => $order->id, 'status' => 'created'], 201);
+      }
+  }
+  ```
+
+- ===Model
+
+  ```php title="app/Models/Order.php"
+  namespace App\Models;
+
+  use Illuminate\Database\Eloquent\Model;
+
+  class Order extends Model
+  {
+      protected $fillable = ['product_id', 'quantity'];
+  }
+  ```
+
+The controller returns JSON, so its response is stored and replayed. A validation error (`422`) releases the key, so the client can correct the request and retry with the same key.
 
 ### Per-route TTL
 
