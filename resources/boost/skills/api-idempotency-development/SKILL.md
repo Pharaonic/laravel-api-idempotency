@@ -57,13 +57,14 @@ Route::middleware(['auth:sanctum', 'idempotent:600'])->group(function () {
 
 | Key | Default | Meaning |
 | --- | --- | --- |
+| `store.driver` | `env('IDEMPOTENCY_STORE', 'database')` | `database` or `redis`; anything else throws. |
+| `store.connection` | `env('IDEMPOTENCY_CONNECTION')` | Connection name, `null` for the default. The migration creates its table here. |
+| `store.table` | `idempotency_keys` | Database store table, also the table the migration creates. |
+| `store.prefix` | `idempotency:` | Redis key prefix. |
+| `events` | `true` | Dispatch the package events; `false` turns them off. |
 | `ttl` | `86400` | Seconds a finished request stays replayable, counted from when it finished. |
 | `lease` | `120` | Seconds a request may run before it counts as abandoned. Keep it above your slowest request and `max_execution_time`. |
 | `scope` | `Scopes\AuthenticatedUser::class` | A `ScopeResolver` class. |
-| `store.driver` | `env('IDEMPOTENCY_STORE', 'database')` | `database` or `redis`; anything else throws. |
-| `store.connection` | `env('IDEMPOTENCY_CONNECTION')` | Connection name, `null` for the default. |
-| `store.table` | `idempotency_keys` | Database store table. |
-| `store.prefix` | `idempotency:` | Redis key prefix. |
 | `max_response_bytes` | `1048576` | Largest response body stored. |
 
 Invalid values throw `InvalidArgumentException` on the first idempotent request; nothing runs unprotected.
@@ -111,6 +112,16 @@ All in `Pharaonic\Laravel\ApiIdempotency\Events`, with `$request` and `$key` (th
 - `IdempotentRequestRejected`: refused; `$reason` is the error code.
 - `IdempotentRequestUnresolved`: the outcome could not be stored; `$reason` is `server_error`, `exception`, `unstorable_response` or `store_failed`. Listen to it to alert someone.
 
+Set `events` to `false` to turn them off, or run code without them:
+
+```php
+use Pharaonic\Laravel\ApiIdempotency\Http\Middleware\EnsureIdempotency;
+
+EnsureIdempotency::withoutEvents(fn () => $this->postJson('/api/orders', $data, $headers));
+```
+
+`withoutEvents()` returns the callback's value, nests, and restores the previous state when the callback throws. A request decides once, when it starts, whether it dispatches events.
+
 ## Pruning
 
 ```bash
@@ -148,4 +159,4 @@ $this->actingAs($user)->postJson('/api/orders', ['product_id' => 16], $headers)
 expect(Order::count())->toBe(1);
 ```
 
-Run the published migration in the test database, or set `IDEMPOTENCY_STORE` to the store your tests use. Use `Event::fake()` to assert the events, and move time with `$this->travel()` to cross the ttl or lease.
+Run the published migration in the test database, or set `IDEMPOTENCY_STORE` to the store your tests use. Use `Event::fake()` to assert the events (with `events` left on), and move time with `$this->travel()` to cross the ttl or lease.
