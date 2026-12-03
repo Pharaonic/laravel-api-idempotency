@@ -40,10 +40,11 @@
     "pharaonic/php-fingerprint": "~8.1.0 || ~8.2.0 || ~8.3.0"
   },
   "require-dev": {
+    "laravel/boost": "^1.0",
     "laravel/pint": "^1.20",
     "orchestra/testbench": "^8.0",
     "pestphp/pest": "^1.23",
-    "phpstan/phpstan": "^2.1",
+    "phpstan/phpstan": "^2.1.1",
     "phpunit/phpunit": "^9.6.33",
     "predis/predis": "^1.1.10"
   },
