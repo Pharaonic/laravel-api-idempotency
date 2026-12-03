@@ -12,6 +12,8 @@ The middleware dispatches four events. Each has public `$request` and `$key` pro
 All four live in `Pharaonic\Laravel\ApiIdempotency\Events`. Requests refused before reservation (bad key, no scope, bad body) dispatch nothing.
 
 ```php title="app/Providers/EventServiceProvider.php"
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Pharaonic\Laravel\ApiIdempotency\Events\IdempotentRequestUnresolved;
 
 public function boot()
@@ -27,6 +29,20 @@ public function boot()
     });
 }
 ```
+
+### Turning events off
+
+Set `events` to `false` in the configuration to dispatch none of them. To silence them for one piece of work, such as a test or an import that replays requests, wrap it in `withoutEvents()`; it returns the callback's result:
+
+```php title="PHP"
+use Pharaonic\Laravel\ApiIdempotency\Http\Middleware\EnsureIdempotency;
+
+$response = EnsureIdempotency::withoutEvents(function () use ($kernel, $request) {
+    return $kernel->handle($request);
+});
+```
+
+A request that starts inside the callback dispatches none of the four events. Scopes nest, the previous state comes back even when the callback throws, and Laravel's own events and other packages' events still fire. Outcomes, logs and responses are the same either way.
 
 ### Logs
 
