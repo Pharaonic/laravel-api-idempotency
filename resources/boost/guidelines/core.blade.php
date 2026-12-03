@@ -1,6 +1,6 @@
 ## Laravel API Idempotency (pharaonic/laravel-api-idempotency)
 
-Opt-in HTTP idempotency for Laravel routes: `->idempotent()` reserves the client's `Idempotency-Key` atomically in the database or Redis, runs the route once, and replays its stored response to retries. Use the `api-idempotency-development` skill for the full API.
+Opt-in HTTP idempotency for Laravel routes: `->idempotent()` reserves the client's `Idempotency-Key` atomically in the database or Redis, runs the route once, and replays its stored response to retries. Use the `api-idempotency-development` skill (Boost 2) for the full API.
 
 ### Conventions
 
