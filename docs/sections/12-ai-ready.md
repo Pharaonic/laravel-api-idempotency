@@ -10,7 +10,13 @@ With Laravel Boost in your application, run:
 php artisan boost:install
 ```
 
-Boost finds the package's guideline and skill in `vendor/` and adds them for the agents you choose. After updating the package, refresh them with:
+Boost lists the packages in `vendor/` that ship Boost resources: select `pharaonic/laravel-api-idempotency`, and Boost adds its guideline and its skill for the agents you choose. With `--no-interaction`, Boost installs only the packages already listed under `"packages"` in `boost.json`.
+
+| Your application | Boost release | Installed from this package |
+| --- | --- | --- |
+| Laravel 13 | Boost 2.x (2.2.3 or later) | The guideline and the `api-idempotency-development` skill |
+
+After updating the package, refresh them with:
 
 ```bash title="Terminal" no-line-numbers
 php artisan boost:update
@@ -21,7 +27,7 @@ php artisan boost:update
 | Resource | Loaded | Covers |
 | --- | --- | --- |
 | Guideline (`resources/boost/guidelines/core.blade.php`) | In every session | Marking routes with `->idempotent()`, the `Idempotency-Key` contract, scopes, what is stored and replayed, and the limits of idempotency |
-| Skill `api-idempotency-development` | When the agent works on idempotent endpoints | The macro and middleware, every configuration key, scope resolvers, outcomes, error codes, events, pruning, pitfalls and testing |
+| Skill `api-idempotency-development` (Boost 2) | When the agent works on idempotent endpoints | The macro and middleware, every configuration key, scope resolvers, outcomes, error codes, events, pruning, pitfalls and testing |
 
 :::tip Keep Them Current
 Add `@php artisan boost:update --ansi` to your Composer `post-update-cmd` scripts so the agent always matches the installed release.

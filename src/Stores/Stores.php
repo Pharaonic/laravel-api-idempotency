@@ -9,6 +9,7 @@ use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use InvalidArgumentException;
+use Pharaonic\Laravel\ApiIdempotency\Contracts\Store;
 
 /**
  * Builds the store configured in pharaonic.api-idempotency.store
